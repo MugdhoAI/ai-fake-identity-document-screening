@@ -1,0 +1,16 @@
+from pydantic import BaseModel, Field
+from typing import Any
+
+class AnalysisResponse(BaseModel):
+    id: str
+    mode: str
+    screening_risk: str
+    risk_score: int = Field(ge=0, le=100)
+    reasons: list[str]
+    ocr: dict[str, Any]
+    validation: dict[str, Any]
+    tampering: dict[str, Any]
+    deepfake: dict[str, Any]
+    face_match: dict[str, Any] | None = None
+    images: dict[str, str]
+    disclaimer: str

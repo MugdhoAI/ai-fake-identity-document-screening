@@ -1,0 +1,91 @@
+# AI-Based Fake Identity & Document Screening System
+
+An explainable local MVP for screening **synthetic/demo** identity documents. It combines OCR, basic consistency checks, an Error Level Analysis-inspired compression signal, face detection, a configurable risk engine, and an officer-style dashboard.
+
+> **Prototype disclaimer:** This is not an official government verification system, has no access to UIDAI or any government database, and does not determine legal authenticity. Every output is a screening cue for trained human review. Never upload real identity documents to this demo.
+
+## What works today
+
+- Secure local PNG/JPEG/WebP upload with size/type validation and randomized filenames
+- Original and enhanced analysis copies kept separately
+- Contrast enhancement, denoising, normalization, and aspect-ratio preservation
+- Tesseract OCR adapter when installed; graceful warning when it is unavailable
+- Structured OCR fields, basic demo-format/date/required-field checks
+- Compression-inconsistency overlay for visual review
+- Face detection and a clearly labelled fallback face/deepfake result
+- Explainable score, reasons, stored JSON results, Swagger API documentation, and optional selfie path
+- Synthetic specimen generator—no real PII or government documents
+
+The included application starts in **DEMO** mode. The tampering and face results are deterministic heuristics, not model outputs; the interface explicitly says so. A trained, evaluated local checkpoint must be integrated before claiming **AI MODEL** mode.
+
+## Architecture
+
+```text
+Browser → FastAPI upload → non-destructive preprocessing
+                         ├→ OCR adapter → validation rules
+                         ├→ compression/ELA-style signal → overlay
+                         └→ face detector → optional future deepfake model
+                         → explainable risk engine → dashboard + JSON result
+```
+
+The modules in `backend/services/` are intentionally independent, so PaddleOCR, a ResNet tampering model, a pretrained ViT deepfake classifier, or ArcFace face verification can replace their corresponding adapters without changing the API.
+
+## Run locally
+
+Install Python 3.11 or newer, then from this folder:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python scripts/generate_demo_dataset.py
+uvicorn backend.main:app --reload
+```
+
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000), upload `datasets/demo/demo_real_01.png`, and select **Analyze document**. API documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+
+If Windows does not have a `py` launcher, use the Python executable installed from python.org. For OCR, install the Tesseract program and then uncomment `pytesseract` in `requirements.txt`. PaddleOCR may instead be wired into `backend/services/ocr_service.py`.
+
+## Docker
+
+```powershell
+docker compose up --build
+```
+
+Then open `http://localhost:8000`.
+
+## API
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/health` | Service state and operating mode |
+| POST | `/api/analyze` | Full document analysis; `document` plus optional `selfie` form files |
+| POST | `/api/ocr` | OCR adapter only |
+| POST | `/api/tampering` | Compression-signal analysis only |
+| POST | `/api/deepfake` | Face/deepfake adapter only |
+| POST | `/api/face-match` | Reserved independent face-match API |
+| GET | `/api/result/{id}` | Stored result JSON |
+| POST | `/api/train/evaluate` | Honest baseline status; does not invent metrics |
+
+## Data, models, and evaluation
+
+`scripts/generate_demo_dataset.py` creates fictional, visibly marked **SPECIMEN / DEMO** images. It contains basic real, text-altered, and photo-altered examples and is for interface demonstration—not ML training.
+
+For an actual training experiment:
+
+1. Use legally appropriate public research data and synthetic documents only.
+2. Record `original_image`, `source_id`, `manipulation_type`, `manipulated_region`, and label in metadata.
+3. Split by `source_id` before creating/loading variants. This prevents leakage of a document and its altered copies across train and test sets.
+4. Train a transfer-learned ResNet for tampering and a pretrained ViT plus small classification head for manipulated-face classification; never train a transformer from scratch for this MVP.
+5. Train on photo replacement, text alteration, and copy-move; reserve AI-generated-face and recompression/editing for an **unseen** test set.
+6. Use `scripts/evaluate.py` to report measured accuracy, precision, recall, F1, and confusion matrices separately for seen and unseen categories. Do not publish numbers until an actual checkpoint is evaluated.
+
+`scripts/train_tampering.py` and `scripts/train_deepfake.py` encode these guardrails and deliberately refuse to fake an experiment when no labelled data is present.
+
+## Security and privacy
+
+Uploads are image-decoded after MIME checking, size limited (default 10 MB), assigned UUID names, never executed, and served only through controlled routes. Do not log OCR content. `scripts/cleanup_uploads.py` removes artifacts older than 24 hours; schedule it locally or with your deployment scheduler. Use environment variables from `.env.example` for deployment configuration.
+
+## Limitations and next steps
+
+The demo’s ELA-style overlay can be affected by ordinary recompression and must not be interpreted as proof. Deepfake classification and face matching are unavailable until independently evaluated local models are wired in. Future work: PaddleOCR bounding boxes, trained heatmap-capable models, model cards, calibrated thresholds, auditable SQLite records, role-based access, encrypted storage, and formal bias/robustness evaluation.

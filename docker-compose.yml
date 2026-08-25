@@ -1,0 +1,11 @@
+services:
+  screening:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DEMO_MODE: "true"
+      MAX_UPLOAD_MB: "10"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./results:/app/results
