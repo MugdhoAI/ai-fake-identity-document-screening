@@ -1,5 +1,150 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sentinel | Document Screening</title><link rel="stylesheet" href="/static/css/style.css"></head><body>
-<header><div class="brand"><span>◇</span> SENTINEL</div><div class="mode">MODE: <b>DEMO</b></div></header>
-<main><section class="hero"><p class="eyebrow">DOCUMENT FORENSICS PLATFORM</p><h1>Screen identity documents<br>with explainable signals.</h1><p class="subtitle">OCR, integrity cues, validation and face analysis—arranged for careful human review.</p></section>
-<section class="panel" id="upload-panel"><div class="notice">Research / hackathon prototype · Synthetic specimen data only · Not a government verification system</div><form id="form"><div class="drop"><input id="document" name="document" type="file" accept="image/png,image/jpeg,image/webp" required><div><strong>Upload identity document</strong><small>PNG, JPG or WebP · Maximum 10 MB</small></div></div><div class="selfie"><label>Optional selfie <input id="selfie" name="selfie" type="file" accept="image/png,image/jpeg,image/webp"></label></div><button id="analyze" type="submit">Analyze document <span>→</span></button></form></section>
-<section id="loading" hidden><div class="spinner"></div><p>Running preprocessing, extraction and screening checks…</p></section><section id="results" hidden></section></main><footer>Sentinel MVP · AI-assisted screening cues require investigator review.</footer><script src="/static/js/app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sentinel | AI-Based Fake Identity & Document Screening</title>
+  <meta name="description" content="AI-based fake identity and document screening dashboard with identity verification, tampering analysis, and explainable risk scoring.">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="brand-mark">AI</div>
+        <div>
+          <div class="brand-title">AI-Based Fake Identity &amp; Document Screening System</div>
+          <div class="brand-subtitle">Intelligent Identity Verification • Document Forensics • Explainable Risk Assessment</div>
+        </div>
+      </div>
+
+      <div class="header-meta">
+        <span class="status-pill"><span class="status-dot"></span> System Ready</span>
+        <span class="status-pill muted">AI Engine Active</span>
+      </div>
+    </header>
+
+    <main class="app-shell">
+      <section class="hero panel">
+        <div class="hero-copy">
+          <p class="eyebrow">AI SECURITY DASHBOARD</p>
+          <h1>Verify identity. Detect document manipulation. Explain risk.</h1>
+          <p class="hero-text">Multi-signal screening for identity verification, tampering detection, OCR consistency review, and investigator-facing explainability.</p>
+        </div>
+
+        <div class="hero-metrics" aria-label="Model summary">
+          <div class="metric-card">
+            <span>Model</span>
+            <strong>Buffalo_L V2</strong>
+          </div>
+          <div class="metric-card">
+            <span>Embedding</span>
+            <strong>512-D</strong>
+          </div>
+          <div class="metric-card">
+            <span>Risk Engine</span>
+            <strong>Explainable</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel demo-panel" id="demo-panel">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">DEMO MODE</p>
+            <h2>Scenario selector</h2>
+          </div>
+          <span class="demo-tag">Real repository specimens</span>
+        </div>
+
+        <div class="scenario-grid" id="scenario-grid"></div>
+      </section>
+
+      <section class="panel form-panel" id="upload-panel">
+        <div class="notice">
+          <span class="notice-icon">ℹ️</span>
+          <div>
+            <strong>Investigator guidance:</strong> Upload an identity document for OCR and tampering review. Add a self-portrait or reference image when a biometric 1:1 identity comparison is required.
+          </div>
+        </div>
+
+        <form id="form" novalidate>
+          <div class="upload-grid">
+            <div class="upload-card">
+              <div class="card-header">
+                <span class="step-badge">1</span>
+                <h3>Identity document <span class="required">*</span></h3>
+              </div>
+
+              <div class="drop-zone" id="doc-drop" tabindex="0" aria-label="Upload identity document">
+                <input id="document" name="document" type="file" accept="image/png,image/jpeg,image/webp" required>
+                <div class="drop-content">
+                  <span class="upload-icon">📄</span>
+                  <strong id="doc-label">Upload identity document</strong>
+                  <small>PNG, JPG, or WebP · up to 10 MB</small>
+                  <div class="file-chosen" id="doc-chosen" hidden></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="upload-card">
+              <div class="card-header">
+                <span class="step-badge">2</span>
+                <h3>Reference face <span class="optional">(optional)</span></h3>
+              </div>
+
+              <div class="drop-zone" id="selfie-drop" tabindex="0" aria-label="Upload reference face">
+                <input id="selfie" name="selfie" type="file" accept="image/png,image/jpeg,image/webp">
+                <div class="drop-content">
+                  <span class="upload-icon">👤</span>
+                  <strong id="selfie-label">Upload live selfie or reference face</strong>
+                  <small>Required for 1:1 biometric identity verification</small>
+                  <div class="file-chosen" id="selfie-chosen" hidden></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button id="analyze-btn" type="submit" class="primary-btn">
+              <span>Start screening</span>
+              <span class="btn-arrow">→</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section id="loading" class="panel loading-panel" hidden>
+        <div class="loading-container">
+          <div class="spinner" aria-hidden="true"></div>
+          <h3>Forensic screening in progress</h3>
+          <p class="loading-subtext">Executing the active security pipeline for document checks, face analysis, and risk assessment.</p>
+
+          <ul class="progress-steps" aria-live="polite">
+            <li class="active"><span class="step-indicator">✓</span> Document analysis</li>
+            <li class="active"><span class="step-indicator">✓</span> Face detection</li>
+            <li class="active"><span class="step-indicator">✓</span> Identity verification</li>
+            <li class="active"><span class="step-indicator">✓</span> Tampering analysis</li>
+            <li class="active"><span class="step-indicator">✓</span> Risk assessment</li>
+            <li class="active"><span class="step-indicator">✓</span> Generating explanation</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="results" class="results-panel" hidden></section>
+    </main>
+
+    <footer class="footer-bar">
+      <div class="footer-content">
+        <span>SENTINEL · Forensic Intelligence Platform</span>
+        <span>Screening signals are intended to assist human investigators and are not legal determinations.</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

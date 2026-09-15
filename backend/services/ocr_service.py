@@ -1,25 +1,108 @@
 from __future__ import annotations
 import re
+import threading
 from typing import Any
+import numpy as np
+import cv2
+
+_reader_instance = None
+_reader_lock = threading.Lock()
+
+
+def get_ocr_reader():
+    global _reader_instance
+    if _reader_instance is None:
+        with _reader_lock:
+            if _reader_instance is None:
+                import easyocr
+                _reader_instance = easyocr.Reader(["en"], gpu=False, verbose=False)
+    return _reader_instance
+
 
 def extract_fields(image_path: str) -> dict[str, Any]:
-    """Tesseract adapter. PaddleOCR can replace this without API changes."""
+    """Extract text and structured identity fields using EasyOCR."""
     try:
-        import pytesseract
-        text = pytesseract.image_to_string(image_path)
-    except Exception:
-        return {"status": "unavailable", "warning": "OCR engine is not installed or could not read this image.", "fields": {}, "boxes": []}
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
+        reader = get_ocr_reader()
+        raw_results = reader.readtext(image_path)
+    except Exception as exc:
+        return {
+            "status": "unavailable",
+            "warning": f"OCR engine could not process image: {exc}",
+            "fields": {},
+            "boxes": [],
+            "raw_text": "",
+        }
+
+    if not raw_results:
+        return {
+            "status": "no_text_detected",
+            "warning": "No readable text detected in the document image.",
+            "fields": {},
+            "boxes": [],
+            "raw_text": "",
+        }
+
+    lines = []
+    boxes = []
+    for bbox, text, conf in raw_results:
+        clean_text = str(text).strip()
+        if clean_text:
+            lines.append(clean_text)
+            boxes.append({
+                "text": clean_text,
+                "confidence": round(float(conf), 4),
+                "box": [[int(pt[0]), int(pt[1])] for pt in bbox],
+            })
+
     joined = "\n".join(lines)
+    one_line = " ".join(lines)
+
     patterns = {
-        "name": r"(?:name)\s*[:\-]?\s*([A-Za-z][A-Za-z .]{2,})",
-        "dob": r"(?:dob|date of birth)\s*[:\-]?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})",
-        "id_number": r"(?:id|number|document no)\s*[:#\-]?\s*([A-Z0-9X-]{4,})",
-        "gender": r"(?:gender|sex)\s*[:\-]?\s*(male|female|other)",
+        "name": [
+            r"(?:NAME|GIVEN\s+NAME|FULL\s+NAME)\s*[:\-]?\s*([A-Za-z][A-Za-z\s.]{1,28}[A-Za-z])(?=\n|$|\s{2,})",
+            r"(?:NAME)\s*[:\-]?\s*([A-Za-z .]{2,25})",
+        ],
+        "dob": [
+            r"(?:DATE\s+OF\s+BIRTH|DOB|BIRTH\s+DATE)\s*[:\-]?\s*(\d{4}[-/.]\d{1,2}[-/.]\d{1,2})",
+            r"(?:DATE\s+OF\s+BIRTH|DOB|BIRTH\s+DATE)\s*[:\-]?\s*(\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})",
+        ],
+        "id_number": [
+            r"(?:DOCUMENT\s+ID|DOC\s+ID|ID\s+NO|ID\s+NUMBER|ID\s*#)\s*[:\-]?\s*([A-Z0-9X-]{4,20})",
+            r"\b(SPEC-\d{4}-\d{3,4})\b",
+            r"\bID:\s*([A-Z0-9X-]{4,20})\b",
+        ],
+        "expiry_date": [
+            r"(?:EXPIRY\s+DATE|EXP\s+DATE|EXPIRY)\s*[:\-]?\s*(\d{4}[-/.]\d{1,2}[-/.]\d{1,2})",
+            r"(?:EXPIRY\s+DATE|EXP\s+DATE|EXPIRY)\s*[:\-]?\s*(\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})",
+        ],
+        "nationality": [
+            r"(?:NATIONALITY|NAT)\s*[:\-]?\s*([A-Za-z]{3,20})",
+        ],
     }
-    fields = {}
-    for key, pattern in patterns.items():
-        found = re.search(pattern, joined, re.I)
-        if found:
-            fields[key] = {"value": found.group(1).strip(), "confidence": 0.75}
-    return {"status": "ok", "warning": None, "fields": fields, "boxes": [], "raw_text": joined[:1200]}
+
+    fields: dict[str, Any] = {}
+    for key, pattern_list in patterns.items():
+        for pat in pattern_list:
+            found = re.search(pat, joined, re.I) or re.search(pat, one_line, re.I)
+            if found:
+                val = found.group(1).strip() if found.groups() else found.group(0).strip()
+                # Find matching confidence from boxes
+                matched_conf = 0.85
+                for b in boxes:
+                    if val.lower() in b["text"].lower():
+                        matched_conf = b["confidence"]
+                        break
+                fields[key] = {
+                    "value": val,
+                    "confidence": round(float(matched_conf), 2),
+                }
+                break
+
+    return {
+        "status": "ok",
+        "warning": None,
+        "fields": fields,
+        "boxes": boxes,
+        "raw_text": joined[:1500],
+    }
+

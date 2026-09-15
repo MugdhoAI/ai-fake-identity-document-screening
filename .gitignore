@@ -1,12 +1,19 @@
-.env
-.venv/
 
+# Environment / secrets
+.env
+.env.*
+.venv/
+venv/
+
+# Python
 __pycache__/
 *.py[cod]
 .pytest_cache/
 
+# Hugging Face cache
 .hf-cache/
 
+# Local app data
 uploads/*
 !uploads/.gitkeep
 
@@ -15,3 +22,28 @@ results/*
 
 reports/*
 !reports/.gitkeep
+
+# Large trained models
+models/
+
+# Large/private datasets
+datasets/identity/
+datasets/identity_v2/
+datasets/identity_v2_hf_raw_faces/
+datasets/synthetic/
+
+# Temporary testing files
+datasets/test_face.jpg
+datasets/test_insightface.py
+scratch/
+validation_output.log
+
+# Backup / obsolete files
+backend/services/forensics_broken_backup.py
+backend/services/forensics_original.py
+
+# Accidental file
+ervicesrisk.pyGet-Content backendservicesrisk.py
+
+# Logs
+*.log

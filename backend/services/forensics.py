@@ -13,8 +13,17 @@ def analyze_tampering(image: np.ndarray) -> tuple[dict, np.ndarray]:
     heat = cv2.applyColorMap(normalized, cv2.COLORMAP_JET)
     overlay = cv2.addWeighted(image, .62, heat, .38, 0)
     estimate = round(min(0.85, float(np.mean(energy)) / 18), 2)
+    prediction = "TAMPERED" if estimate >= 0.35 else "REAL"
     region = {"label": "Compression-inconsistency signal", "x": 0, "y": 0, "width": image.shape[1], "height": image.shape[0], "strength": estimate}
-    return {"mode": "DEMO HEURISTIC", "tamper_probability_estimate": estimate, "suspicious_regions": [region], "note": "Compression differences are a screening cue, not proof of manipulation."}, overlay
+    return {
+        "status": "CHECKED",
+        "prediction": prediction,
+        "mode": "DEMO HEURISTIC",
+        "tamper_probability_estimate": estimate,
+        "tamper_probability": estimate,
+        "suspicious_regions": [region],
+        "note": "Compression differences are a screening cue, not proof of manipulation."
+    }, overlay
 
 def analyze_face(image: np.ndarray) -> dict:
     if not hasattr(cv2, "CascadeClassifier") or not hasattr(cv2, "data"):

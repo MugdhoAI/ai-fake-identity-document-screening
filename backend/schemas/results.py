@@ -1,5 +1,6 @@
-from pydantic import BaseModel, Field
 from typing import Any
+from pydantic import BaseModel, Field
+
 
 class AnalysisResponse(BaseModel):
     id: str
@@ -12,5 +13,9 @@ class AnalysisResponse(BaseModel):
     tampering: dict[str, Any]
     deepfake: dict[str, Any]
     face_match: dict[str, Any] | None = None
+    evidence_breakdown: dict[str, Any] | None = None
+    summary_explanation: str | None = None
+    recommended_action: str | None = None
+    requires_manual_review: bool | None = None
     images: dict[str, str]
     disclaimer: str

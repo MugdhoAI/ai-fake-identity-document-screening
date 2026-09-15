@@ -8,17 +8,18 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from backend.core.config import FRONTEND, MAX_UPLOAD_BYTES, RESULTS, UPLOADS
+from backend.core.config import FRONTEND, MAX_UPLOAD_BYTES, RESULTS, UPLOADS, ROOT
 from backend.schemas.results import AnalysisResponse
 from backend.services.preprocessing import preprocess
 from backend.services.ocr_service import extract_fields
 from backend.services.validation import validate
-from backend.services.forensics import analyze_face, analyze_tampering
-from backend.services.risk import score
+from backend.services.forensics import analyze_tampering
+from backend.services.risk import assess_risk, score
 
 app = FastAPI(title="AI-Based Fake Identity & Document Screening", version="0.1.0", description="Research/hackathon prototype. Results are screening cues, never an authenticity determination.")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 app.mount("/static", StaticFiles(directory=str(FRONTEND)), name="static")
+app.mount("/demo", StaticFiles(directory=str(ROOT / "datasets" / "demo")), name="demo")
 
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
@@ -64,15 +65,46 @@ async def analyze(document: UploadFile = File(...), selfie: UploadFile | None = 
     tampering, overlay = analyze_tampering(processed)
     heatmap_path = RESULTS / f"{image_id}_heatmap.jpg"
     cv2.imwrite(str(heatmap_path), overlay)
-    deepfake = analyze_face(processed)
+    from backend.services.deepfake_service import analyze_deepfake
+    deepfake = analyze_deepfake(processed)
     face_match = None
     if selfie:
         selfie_path = await save_image(selfie)
         selfie_img = cv2.imread(str(selfie_path))
-        selfie_face = analyze_face(selfie_img)
-        face_match = {"status": "NOT AVAILABLE", "note": "Face-verification model is optional and not installed.", "selfie_face_count": selfie_face["face_count"]}
-    risk_score, level, reasons = score(validation, tampering, deepfake)
-    result = AnalysisResponse(id=image_id, mode="DEMO", screening_risk=level, risk_score=risk_score, reasons=reasons, ocr=ocr, validation=validation, tampering=tampering, deepfake=deepfake, face_match=face_match, images={"original": public_file(original_path) if original_path.parent == RESULTS else f"/api/upload/{original_path.name}", "processed": public_file(processed_path), "heatmap": public_file(heatmap_path)}, disclaimer="Research/hackathon prototype. This assessment is not government verification or a legal determination of document authenticity.")
+        from backend.services.identity_v2_service import verify_identity
+        face_match = verify_identity(image, selfie_img)
+        # Deepfake analyze the selfie if it exists (usually we care about selfie liveness)
+        # but let's check both or just selfie. Let's use selfie since it's the biometric check.
+        deepfake = analyze_deepfake(selfie_img)
+        
+    risk_assessment = assess_risk(
+        tampering=tampering,
+        identity=face_match,
+        deepfake=deepfake,
+        validation=validation,
+    )
+    result = AnalysisResponse(
+        id=image_id,
+        mode="DEMO",
+        screening_risk=risk_assessment["risk_level"],
+        risk_score=risk_assessment["risk_score"],
+        reasons=risk_assessment["reasons"],
+        ocr=ocr,
+        validation=validation,
+        tampering=tampering,
+        deepfake=deepfake,
+        face_match=face_match,
+        evidence_breakdown=risk_assessment.get("evidence_breakdown"),
+        summary_explanation=risk_assessment.get("summary_explanation"),
+        recommended_action=risk_assessment.get("recommended_action"),
+        requires_manual_review=risk_assessment.get("requires_manual_review"),
+        images={
+            "original": public_file(original_path) if original_path.parent == RESULTS else f"/api/upload/{original_path.name}",
+            "processed": public_file(processed_path),
+            "heatmap": public_file(heatmap_path),
+        },
+        disclaimer="Research/hackathon prototype. This assessment is not government verification or a legal determination of document authenticity.",
+    )
     (RESULTS / f"{image_id}.json").write_text(result.model_dump_json(indent=2), encoding="utf-8")
     return result
 
@@ -92,11 +124,27 @@ async def tampering(document: UploadFile = File(...)):
 
 @app.post("/api/deepfake")
 async def deepfake(document: UploadFile = File(...)):
-    path = await save_image(document); return analyze_face(cv2.imread(str(path)))
+    path = await save_image(document)
+    from backend.services.deepfake_service import analyze_deepfake
+    return analyze_deepfake(cv2.imread(str(path)))
 
 @app.post("/api/face-match")
 async def face_match(document: UploadFile = File(...), selfie: UploadFile = File(...)):
-    return {"status": "NOT AVAILABLE", "note": "Install an independent ArcFace/InsightFace adapter to enable face matching."}
+    doc_path = await save_image(document)
+    selfie_path = await save_image(selfie)
+    doc_img = cv2.imread(str(doc_path))
+    selfie_img = cv2.imread(str(selfie_path))
+    from backend.services.identity_v2_service import verify_identity
+    return verify_identity(doc_img, selfie_img)
+
+@app.post("/api/v2/verify-identity")
+async def verify_identity_v2_endpoint(document: UploadFile = File(...), selfie: UploadFile = File(...)):
+    doc_path = await save_image(document)
+    selfie_path = await save_image(selfie)
+    doc_img = cv2.imread(str(doc_path))
+    selfie_img = cv2.imread(str(selfie_path))
+    from backend.services.identity_v2_service import verify_identity
+    return verify_identity(doc_img, selfie_img)
 
 @app.get("/api/result/{result_id}", response_model=AnalysisResponse)
 def get_result(result_id: str):
