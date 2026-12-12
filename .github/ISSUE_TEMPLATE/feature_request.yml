@@ -1,0 +1,78 @@
+name: Feature request
+description: Propose a new capability or an improvement to the screening pipeline
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for new behaviour. For a faulty result, open a bug report instead. Use synthetic data only in any example you attach.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing or hard today? Describe the user, not only the code.
+      placeholder: An officer cannot see which part of the document caused the tampering score.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behaviour
+      description: What should the API or dashboard do? Include the response keys you expect.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other options, and why you prefer this one.
+    validations:
+      required: false
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Which modules would change? Keep the first version small.
+      placeholder: backend/services/forensics.py, backend/schemas/results.py, frontend/js/app.js
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checkable statements. Add them as a task list.
+      placeholder: |
+        - [ ] The response contains ranked regions with coordinates
+        - [ ] A clean generated image produces no high-strength region
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence or references
+      description: Links to a paper, a specification, or a synthetic example. No real identity documents.
+    validations:
+      required: false
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: Expected difficulty
+      options:
+        - Level 1 - beginner
+        - Level 2 - intermediate
+        - Level 3 - advanced
+        - Not sure
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety check
+      options:
+        - label: The proposal keeps the zero-execution boundary and does not run uploaded files.
+          required: true
+        - label: I did not include a real identity document, personal data, credential or secret.
+          required: true
+        - label: I searched the open issues and this is not a duplicate.
+          required: true

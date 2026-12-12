@@ -44,7 +44,7 @@ uvicorn backend.main:app --reload
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000), upload `datasets/demo/demo_real_01.png`, and select **Analyze document**. API documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 
-If Windows does not have a `py` launcher, use the Python executable installed from python.org. For OCR, install the Tesseract program and then uncomment `pytesseract` in `requirements.txt`. PaddleOCR may instead be wired into `backend/services/ocr_service.py`.
+If Windows does not have a `py` launcher, use the Python executable installed from python.org. For OCR, install EasyOCR (`pip install easyocr`); the adapter in `backend/services/ocr_service.py` uses it. Without EasyOCR the API still runs and returns an explicit OCR `unavailable` status instead of a made-up result. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full setup and test commands.
 
 ## Docker
 
@@ -89,3 +89,23 @@ Uploads are image-decoded after MIME checking, size limited (default 10 MB), ass
 ## Limitations and next steps
 
 The demo’s ELA-style overlay can be affected by ordinary recompression and must not be interpreted as proof. Deepfake classification and face matching are unavailable until independently evaluated local models are wired in. Future work: PaddleOCR bounding boxes, trained heatmap-capable models, model cards, calibrated thresholds, auditable SQLite records, role-based access, encrypted storage, and formal bias/robustness evaluation.
+
+## Contributing
+
+Prahari welcomes contributions for **Winter of Code Social (WOCS) 2026** and from any other contributor. This project is taking part in WOCS; it does not claim official WOCS approval or acceptance.
+
+Start here:
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) — setup, repository structure, branch and commit rules, test commands, how to pick an issue, and how to submit a pull request.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — the community rules and how to report a problem.
+- [Issue tracker](https://github.com/ShubhiySharma/ai-fake-identity-document-screening/issues) — open tasks. Filter by `wocs` for WOCS issues, and by `level 1`, `level 2` or `level 3` for difficulty. `good first issue` marks entry points.
+- [Pull request guidelines](CONTRIBUTING.md#9-submit-a-pull-request) — one issue per pull request, the required evidence, and the review expectations.
+
+Quick rules for every contribution:
+
+1. Ask for the issue to be assigned before you start.
+2. Use synthetic data only. Never commit a real identity document, a selfie, personal data, a credential or a model weight.
+3. Report the exact test command and its real result. Do not claim a test you did not run.
+4. Keep the zero-execution boundary: uploaded files are decoded and analysed, never executed.
+
+New to the project? Read the Level 1 section of [CONTRIBUTING.md](CONTRIBUTING.md#11-guidance-by-difficulty) and pick a `good first issue`.

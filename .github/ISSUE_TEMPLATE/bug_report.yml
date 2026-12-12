@@ -1,0 +1,89 @@
+name: Bug report
+description: Report a reproducible defect in the screening pipeline, API or dashboard
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Do not attach a real identity document, a selfie of a real person, or any personal data. Use synthetic images from `datasets/demo/` or generate one with `python scripts/generate_demo_dataset.py`.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: One or two sentences on what is wrong.
+      placeholder: The tampering overlay is empty when the upload is a PNG with an alpha channel.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Exact steps, in order. Include the request body keys or the dashboard actions.
+      placeholder: |
+        1. Run `uvicorn backend.main:app --reload`
+        2. POST the file datasets/demo/demo_real_01.png to /api/analyze
+        3. Open the returned heatmap URL
+        4. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      placeholder: The response contains a heatmap image and a probability between 0 and 1.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include the HTTP status and the response body, with any personal data removed.
+    validations:
+      required: true
+  - type: input
+    id: endpoint
+    attributes:
+      label: Endpoint or screen
+      description: For example `POST /api/analyze`, `GET /api/history` (not present), or the dashboard results panel.
+    validations:
+      required: false
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, Python version, browser, install method, and whether the optional AI packages are installed.
+      placeholder: |
+        Windows 11, Python 3.11.9, Chrome 131
+        pip install -r requirements.txt
+        easyocr: not installed / installed
+        insightface: not installed / installed
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and evidence
+      description: Relevant server log lines, a screenshot of the dashboard, or the JSON result. Remove paths, tokens and personal data first.
+      render: shell
+    validations:
+      required: false
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests run
+      description: Commands you ran and their result. Write "not run" if you did not run any test.
+      placeholder: |
+        python -m pytest tests/test_risk.py -v
+        Result: see the issue discussion
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety check
+      options:
+        - label: I did not include a real identity document, personal data, credential or secret.
+          required: true
+        - label: I searched the open issues and this is not a duplicate.
+          required: true
