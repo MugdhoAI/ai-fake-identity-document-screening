@@ -14,7 +14,11 @@ from typing import Any
 import cv2
 import joblib
 import numpy as np
-from insightface.app import FaceAnalysis
+
+try:
+    from insightface.app import FaceAnalysis
+except ImportError:  # Optional AI dependency; see requirements-ai.txt
+    FaceAnalysis = None
 
 from backend.services.explanation_service import explain_identity
 
@@ -27,6 +31,10 @@ _model_package: dict[str, Any] | None = None
 
 
 def get_face_analyzer() -> FaceAnalysis:
+    if FaceAnalysis is None:
+        raise ImportError(
+            "insightface is not installed; install requirements-ai.txt for face analysis"
+        )
     global _app_instance
     if _app_instance is None:
         with _model_lock:
