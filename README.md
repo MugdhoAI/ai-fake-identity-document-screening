@@ -34,6 +34,7 @@ The modules in `backend/services/` are intentionally independent, so PaddleOCR, 
 
 Install Python 3.11 or newer, then from this folder:
 
+### Minimal install (core dependencies only)
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -41,10 +42,19 @@ pip install -r requirements.txt
 python scripts/generate_demo_dataset.py
 uvicorn backend.main:app --reload
 ```
+This installs the FastAPI backend, OCR validation, tampering heuristics, and risk engine. The API starts in DEMO mode. OCR gracefully falls back if EasyOCR is absent.
+
+### Optional AI install
+For face verification, deepfake classification, and EasyOCR, install the optional AI stack:
+
+```powershell
+pip install -r requirements-ai.txt
+```
+This adds InsightFace (face detection/embeddings), ONNX Runtime, PyTorch, Transformers, and EasyOCR. Some endpoints that require these models (e.g. `/api/analyze` with a selfie, `/api/face-match`, `/api/deepfake`) will then produce AI‑model results instead of DEMO heuristics.
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000), upload `datasets/demo/demo_real_01.png`, and select **Analyze document**. API documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 
-If Windows does not have a `py` launcher, use the Python executable installed from python.org. For OCR, install EasyOCR (`pip install easyocr`); the adapter in `backend/services/ocr_service.py` uses it. Without EasyOCR the API still runs and returns an explicit OCR `unavailable` status instead of a made-up result. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full setup and test commands.
+If Windows does not have a `py` launcher, use the Python executable installed from python.org. For OCR, install EasyOCR (`pip install easyocr`, or via the optional AI install above); the adapter in `backend/services/ocr_service.py` uses it. Without EasyOCR the API still runs and returns an explicit OCR `unavailable` status instead of a made-up result. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full setup and test commands.
 
 ## Docker
 

@@ -2,6 +2,9 @@ FROM python:3.11-slim
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+# Optional AI packages (insightface, torch, transformers, easyocr):
+# COPY requirements-ai.txt .
+# RUN pip install --no-cache-dir -r requirements-ai.txt
 COPY . .
 RUN mkdir -p uploads results reports
 EXPOSE 8000
