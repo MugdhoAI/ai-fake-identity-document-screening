@@ -109,3 +109,15 @@ Quick rules for every contribution:
 4. Keep the zero-execution boundary: uploaded files are decoded and analysed, never executed.
 
 New to the project? Read the Level 1 section of [CONTRIBUTING.md](CONTRIBUTING.md#11-guidance-by-difficulty) and pick a `good first issue`.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE). Copyright (c) 2026 Shubhi Sharma.
+
+The MIT License covers the source code in this repository. It does not replace the terms of third-party components:
+
+- **Python packages** (`FastAPI`, `OpenCV`, `NumPy`, `Pillow`, `PyTorch`, `transformers`, and others listed in `requirements.txt`) keep their own licenses. See each package for the exact terms.
+- **Pretrained models** are downloaded at runtime and are not distributed here. InsightFace `buffalo_l` and the Hugging Face deepfake checkpoint each carry their own license and usage limits. Check the model card before any use beyond local research. The InsightFace pretrained models are commonly restricted to non-commercial research use.
+- **Demo images** in `datasets/demo/` are synthetic specimens created by `scripts/generate_demo_dataset.py`. They contain no real person or real identity document.
+
+Do not assume that the MIT License grants rights that a third-party package or model does not grant.
