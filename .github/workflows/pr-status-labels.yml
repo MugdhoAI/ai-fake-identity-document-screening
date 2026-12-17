@@ -1,0 +1,85 @@
+name: PR status labels
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+  pull_request_review:
+    types: [submitted, dismissed]
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+  checks: read
+  statuses: read
+  actions: read
+
+jobs:
+  label:
+    name: Update PR status labels
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Set needs-fixes, needs-review, or ready-to-merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          WORKFLOW_PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          set -euo pipefail
+
+          pr="${PR_NUMBER:-$WORKFLOW_PR}"
+          if [ "$EVENT" = "workflow_run" ] && [ -z "$pr" ]; then
+            pr=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls" --jq '.[0].number // empty')
+          fi
+          if [ -z "$pr" ]; then
+            echo "No pull request found for event."
+            exit 0
+          fi
+
+          state=$(gh pr view "$pr" --json state --jq '.state')
+          if [ "$state" != "OPEN" ]; then
+            exit 0
+          fi
+
+          all_labels="needs-fixes needs-review ready-to-merge"
+          for label in $all_labels; do
+            gh pr edit "$pr" --remove-label "$label" >/dev/null 2>&1 || true
+          done
+
+          draft=$(gh pr view "$pr" --json isDraft --jq '.isDraft')
+          if [ "$draft" = "true" ]; then
+            exit 0
+          fi
+
+          ci=$(gh pr view "$pr" --json statusCheckRollup --jq '
+            [.statusCheckRollup[] | select((.name // .context) == "verify")] | last
+            | ((.status // "QUEUED") + ":" + (.conclusion // ""))
+          ' 2>/dev/null || echo "QUEUED:")
+
+          review=$(gh pr view "$pr" --json reviewDecision,reviews --jq '
+            if .reviewDecision != "" then .reviewDecision
+            else ([.reviews[] | select(.state != "COMMENTED")] | last | .state // "")
+            end
+          ')
+
+          if [[ "$ci" == *":FAILURE"* || "$ci" == *":CANCELLED"* || "$ci" == *":TIMED_OUT"* || "$ci" == *":ACTION_REQUIRED"* || "$RUN_CONCLUSION" == "failure" ]]; then
+            label="needs-fixes"
+          elif [ "$ci" = "COMPLETED:SUCCESS" ] && [ "$review" = "APPROVED" ]; then
+            label="ready-to-merge"
+          elif [ "$ci" = "COMPLETED:SUCCESS" ] && [ "$review" = "CHANGES_REQUESTED" ]; then
+            label="needs-fixes"
+          else
+            label="needs-review"
+          fi
+
+          gh pr edit "$pr" --add-label "$label" >/dev/null
+          echo "Applied label '$label' to PR #$pr (CI=$ci, review=$review)."
