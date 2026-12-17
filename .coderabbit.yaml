@@ -1,0 +1,98 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+early_access: false
+tone_instructions: >-
+  Focus on correctness, security, privacy, and missing tests. Follow
+  CONTRIBUTING.md. Be concise, cite file paths, and suggest concrete fixes.
+  Never accept invented metrics, benchmarks, or test results.
+
+reviews:
+  profile: "assertive"
+  request_changes_workflow: false
+  high_level_summary: true
+  review_status: true
+  review_details: true
+  collapse_walkthrough: true
+  poem: false
+  assess_linked_issues: true
+  related_issues: true
+  related_prs: true
+  suggested_labels: true
+  auto_apply_labels: false
+  suggested_reviewers: true
+  auto_assign_reviewers: false
+
+  pre_merge_checks:
+    title:
+      mode: "warning"
+    description:
+      mode: "warning"
+    issue_assessment:
+      mode: "warning"
+    docstrings:
+      mode: "off"
+
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: true
+    base_branches:
+      - "main"
+
+  path_filters:
+    - "!**/__pycache__/**"
+    - "!**/.venv/**"
+    - "!uploads/**"
+    - "!results/**"
+    - "!reports/**"
+    - "!models/**"
+    - "!datasets/**"
+    - "!*.png"
+    - "!*.jpg"
+    - "!*.jpeg"
+    - "!*.webp"
+    - "!*.joblib"
+    - "!*.npz"
+
+  path_instructions:
+    - path: "backend/**"
+      instructions: |
+        Review for bugs, security vulnerabilities, logic errors, and regressions.
+        Uploaded files must only be decoded and analysed, never executed.
+        Preserve upload type/size validation, randomized filenames, controlled
+        error responses, and graceful "unavailable" results when optional OCR
+        or AI packages are absent.
+        Flag any API contract or response field change as a potential breaking change.
+        Reject any invented probability, metric, benchmark, or test result.
+    - path: "tests/**"
+      instructions: |
+        Check that changed behaviour has a regression test, including failure paths.
+        Do not weaken or delete existing assertions.
+        Tests that need optional models or datasets must skip with a clear reason.
+    - path: "frontend/**"
+      instructions: |
+        Review accessibility, input validation, output escaping, and error handling.
+        Flag any unescaped interpolation and any regression in user-visible flows.
+    - path: "scripts/**"
+      instructions: |
+        Never execute uploaded or untrusted files. Keep synthetic-data-only
+        guardrails and honest metric reporting.
+    - path: ".github/workflows/**"
+      instructions: |
+        Check workflow security: least-privilege permissions, trusted action
+        versions, no untrusted pull_request_target checkout, and no secret exposure.
+
+  tools:
+    ruff:
+      enabled: true
+    semgrep:
+      enabled: true
+    gitleaks:
+      enabled: true
+    actionlint:
+      enabled: true
+    yamllint:
+      enabled: true
+
+chat:
+  auto_reply: true
