@@ -7,6 +7,7 @@ import numpy as np
 import cv2
 
 from backend.core.errors import ErrorCode, log_failure, public_message
+from backend.services.mrz_service import parse_mrz
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +40,7 @@ def extract_fields(image_path: str) -> dict[str, Any]:
             "fields": {},
             "boxes": [],
             "raw_text": "",
+            "mrz": parse_mrz(""),
         }
 
     if not raw_results:
@@ -48,6 +50,7 @@ def extract_fields(image_path: str) -> dict[str, Any]:
             "fields": {},
             "boxes": [],
             "raw_text": "",
+            "mrz": parse_mrz(""),
         }
 
     lines = []
@@ -112,5 +115,5 @@ def extract_fields(image_path: str) -> dict[str, Any]:
         "fields": fields,
         "boxes": boxes,
         "raw_text": joined[:1500],
+        "mrz": parse_mrz(joined),
     }
-

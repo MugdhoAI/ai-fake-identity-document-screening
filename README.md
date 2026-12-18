@@ -11,6 +11,7 @@ An explainable local MVP for screening **synthetic/demo** identity documents. It
 - Contrast enhancement, denoising, normalization, and aspect-ratio preservation
 - Tesseract OCR adapter when installed; graceful warning when it is unavailable
 - Structured OCR fields, basic demo-format/date/required-field checks
+- MRZ detection and parsing for TD1, TD2 and TD3 layouts, with ICAO 7-3-1 check digits for document number, date of birth, expiry and the composite check, cross-checked against the visual OCR fields
 - Compression-inconsistency overlay for visual review
 - Face detection and a clearly labelled fallback face/deepfake result
 - Explainable score, reasons, stored JSON results, Swagger API documentation, and optional selfie path
@@ -112,6 +113,8 @@ For an actual training experiment:
 Uploads are image-decoded after MIME checking, size limited (default 10 MB), assigned UUID names, never executed, and served only through controlled routes. Do not log OCR content. `scripts/cleanup_uploads.py` removes artifacts older than 24 hours; schedule it locally or with your deployment scheduler. Use environment variables from `.env.example` for deployment configuration.
 
 ## Limitations and next steps
+
+MRZ check digits only prove the OCR text is internally consistent. OCR errors, especially confused characters such as 0/O and 1/I, cause false check failures, so a failed MRZ check is a screening warning for manual review, never an authenticity verdict. Documents without a readable MRZ report `detected: false` and keep the existing behaviour.
 
 The demo’s ELA-style overlay can be affected by ordinary recompression and must not be interpreted as proof. Deepfake classification and face matching are unavailable until independently evaluated local models are wired in. Future work: PaddleOCR bounding boxes, trained heatmap-capable models, model cards, calibrated thresholds, auditable SQLite records, role-based access, encrypted storage, and formal bias/robustness evaluation.
 

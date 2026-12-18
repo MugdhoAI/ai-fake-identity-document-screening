@@ -15,6 +15,69 @@ def _parse_date(date_str: str) -> bool:
     return True  # If non-standard string format, don't fail outright
 
 
+def _mrz_date(value: str) -> str | None:
+    """Convert a visual date to MRZ YYMMDD form when it parses."""
+    clean = value.strip().replace(".", "-").replace("/", "-")
+    for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%m-%d-%Y", "%d-%b-%Y", "%d-%B-%Y"):
+        try:
+            return datetime.strptime(clean, fmt).strftime("%y%m%d")
+        except ValueError:
+            continue
+    return None
+
+
+def _same_identifier(left: str, right: str) -> bool:
+    return re.sub(r"[^A-Z0-9]", "", left.upper()) == re.sub(
+        r"[^A-Z0-9]", "", right.upper()
+    )
+
+
+def _mrz_checks(ocr: dict, fields: dict) -> tuple[list[dict], list[str]]:
+    """Cross-check a parsed MRZ against the visual OCR fields."""
+    mrz = ocr.get("mrz") or {}
+    if not mrz.get("detected"):
+        return (
+            [{"rule": "MRZ check digits", "status": "WARNING",
+              "note": "MRZ: not detected"}],
+            [],
+        )
+    checks = [{
+        "rule": "MRZ check digits",
+        "status": "PASS" if mrz.get("status") == "PASS" else "WARNING",
+        "note": "All MRZ check digits match."
+        if mrz.get("status") == "PASS"
+        else "An MRZ check digit failed; OCR may have misread a character.",
+    }]
+    reasons = []
+    if mrz.get("status") != "PASS":
+        reasons.append("MRZ check digit mismatch; review the document manually.")
+    mrz_fields = mrz.get("fields", {})
+    comparisons = (
+        ("document number", "id_number", "document_number", _same_identifier),
+        ("date of birth", "dob", "date_of_birth", None),
+        ("expiry date", "expiry_date", "expiry_date", None),
+    )
+    for label, visual_key, mrz_key, compare in comparisons:
+        visual = fields.get(visual_key, {}).get("value")
+        parsed = mrz_fields.get(mrz_key)
+        if not visual or not parsed:
+            continue
+        matched = (
+            compare(str(visual), str(parsed))
+            if compare
+            else _mrz_date(str(visual)) == parsed
+        )
+        checks.append({
+            "rule": f"MRZ {label} matches visual field",
+            "status": "PASS" if matched else "WARNING",
+        })
+        if not matched:
+            reasons.append(
+                f"MRZ {label} does not match the visual field; review manually."
+            )
+    return checks, reasons
+
+
 def validate(ocr: dict) -> dict:
     fields = ocr.get("fields", {})
     ocr_status = ocr.get("status", "ok")
@@ -58,7 +121,10 @@ def validate(ocr: dict) -> dict:
     if expiry:
         checks.append({"rule": "Expiry date extracted", "status": "PASS"})
 
+    mrz_checks, mrz_reasons = _mrz_checks(ocr, fields)
+    checks.extend(mrz_checks)
+    reasons.extend(mrz_reasons)
+
     failures = sum(c["status"] == "FAIL" for c in checks)
     status = "FAIL" if failures else ("WARNING" if reasons else "PASS")
     return {"status": status, "checks": checks, "reasons": reasons}
-
