@@ -1,14 +1,19 @@
 from __future__ import annotations
 import json
+import logging
 import shutil
 import uuid
 from pathlib import Path
 import cv2
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.requests import Request
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from backend.core.config import FRONTEND, MAX_UPLOAD_BYTES, RESULTS, UPLOADS, ROOT
+from backend.core.errors import ErrorCode, log_failure, public_message
+
+logger = logging.getLogger(__name__)
 from backend.schemas.results import AnalysisResponse
 from backend.services.preprocessing import preprocess
 from backend.services.ocr_service import extract_fields
@@ -22,6 +27,21 @@ app.mount("/static", StaticFiles(directory=str(FRONTEND)), name="static")
 app.mount("/demo", StaticFiles(directory=str(ROOT / "datasets" / "demo")), name="demo")
 
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    # Log the traceback server-side; the client only gets a stable code
+    # and a fixed message, never exception text or paths. Deliberate
+    # HTTPExceptions keep their own handler/status and never reach here.
+    log_failure(logger, ErrorCode.INTERNAL_ERROR,
+                f"Unhandled error on {request.method} {request.url.path}")
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error_code": ErrorCode.INTERNAL_ERROR.value,
+            "message": public_message(ErrorCode.INTERNAL_ERROR),
+        },
+    )
 
 @app.get("/", include_in_schema=False)
 def dashboard(): return FileResponse(FRONTEND / "index.html")
