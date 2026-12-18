@@ -77,6 +77,21 @@ Then open `http://localhost:8000`.
 | GET | `/api/result/{id}` | Stored result JSON |
 | POST | `/api/train/evaluate` | Honest baseline status; does not invent metrics |
 
+### Error codes
+
+Failure responses never contain raw exception text, file paths, or stack
+traces. They carry a stable `error_code` plus a fixed message (in `note`,
+`warning`, or `message`); the full exception is written to the server log.
+
+| `error_code` | Meaning |
+|---|---|
+| `OCR_ENGINE_UNAVAILABLE` | OCR engine could not process the image |
+| `FACE_DETECTOR_UNAVAILABLE` | Face detection failed or is not installed |
+| `DEEPFAKE_MODEL_UNAVAILABLE` | Deepfake checkpoint could not be loaded or executed |
+| `IDENTITY_MODEL_UNAVAILABLE` | Identity verification model could not be loaded |
+| `FORENSICS_MODEL_UNAVAILABLE` | Forensics deepfake checkpoint could not be loaded |
+| `INTERNAL_ERROR` | Unexpected server error (generic 500) |
+
 ## Data, models, and evaluation
 
 `scripts/generate_demo_dataset.py` creates fictional, visibly marked **SPECIMEN / DEMO** images. It contains basic real, text-altered, and photo-altered examples and is for interface demonstration—not ML training.

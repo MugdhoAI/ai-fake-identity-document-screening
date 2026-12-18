@@ -7,6 +7,7 @@ Provides InsightFace Buffalo_L face detection, 512-D ArcFace normalized embeddin
 
 from __future__ import annotations
 
+import logging
 import threading
 from pathlib import Path
 from typing import Any
@@ -20,7 +21,10 @@ try:
 except ImportError:  # Optional AI dependency; see requirements-ai.txt
     FaceAnalysis = None
 
+from backend.core.errors import ErrorCode, log_failure, public_message
 from backend.services.explanation_service import explain_identity
+
+logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parents[2]
 FINAL_MODEL_PATH = ROOT / "models" / "identity_impersonation_model_v2_final_100_v2.joblib"
@@ -119,7 +123,9 @@ def verify_identity(document_image: np.ndarray, selfie_image: np.ndarray) -> dic
     try:
         pkg = get_v2_model_package()
         app = get_face_analyzer()
-    except Exception as exc:
+    except Exception:
+        log_failure(logger, ErrorCode.IDENTITY_MODEL_UNAVAILABLE,
+                    "Verification model could not be loaded")
         return {
             "status": "MODEL_UNAVAILABLE",
             "decision": "UNKNOWN",
@@ -142,7 +148,8 @@ def verify_identity(document_image: np.ndarray, selfie_image: np.ndarray) -> dic
             "presented_detection_score": None,
             "embedding_dimension": None,
             "model_version": None,
-            "note": f"Verification model could not be loaded: {exc}",
+            "error_code": ErrorCode.IDENTITY_MODEL_UNAVAILABLE.value,
+            "note": public_message(ErrorCode.IDENTITY_MODEL_UNAVAILABLE),
         }
 
     doc_data = _extract_face(app, document_image)
